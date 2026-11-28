@@ -1,7 +1,7 @@
 "use strict";
 
 const $ = id => document.getElementById(id);
-const state = { page: 1, pages: 1, total: 0, search: "", country: "", device: "", liveTimer: null, timer: null, overviewFlight: false, historyFlight: false, activityFlight: false, refreshTimer: null, mapFlight: false, mapPoints: [] };
+const state = { page: 1, pages: 1, total: 0, search: "", country: "", device: "", liveTimer: null, timer: null, overviewFlight: false, historyFlight: false, activityFlight: false, refreshTimer: null };
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -220,7 +220,6 @@ async function loadHistory() {
     state.total = result.total || 0;
     renderHistory(result.data || []);
     renderFilters(result.data || []);
-    loadMapPoints();
     $("history-state").textContent = result.total ? `${result.total.toLocaleString()} records · full IP details restricted to this session` : "No visitor records found.";
     $("history-page").textContent = `Page ${state.page} of ${state.pages}`;
     $("history-prev").disabled = state.page <= 1;
@@ -234,118 +233,6 @@ async function loadHistory() {
 
 function fieldValue(geo, name) { return geo?.fields?.[name]?.value || "Unavailable"; }
 
-
-let visitorMap;
-let visitorMarkers;
-
-function mapUrlForPoints(points) {
-  if (!points.length) return "";
-  const lat = points.reduce((sum, point) => sum + point.latitude, 0) / points.length;
-  const lon = points.reduce((sum, point) => sum + point.longitude, 0) / points.length;
-  const zoom = points.length === 1 ? 10 : 3;
-  return "https://www.openstreetmap.org/?mlat=" + encodeURIComponent(lat) +
-    "&mlon=" + encodeURIComponent(lon) + "#map=" + zoom + "/" +
-    encodeURIComponent(lat) + "/" + encodeURIComponent(lon);
-}
-
-function updateMapActions(points) {
-  const enabled = points.length > 0;
-  for (const id of ["copy-map-link", "share-map-link", "export-map-geojson", "fit-map"]) {
-    const button = $(id);
-    if (button) button.disabled = !enabled;
-  }
-}
-
-async function loadMapPoints() {
-  if (state.mapFlight || $("admin-view").hidden) return;
-  state.mapFlight = true;
-  try {
-    const result = await api("/api/admin/map/points?limit=500");
-    state.mapPoints = Array.isArray(result.points) ? result.points : [];
-    renderVisitorMap(state.mapPoints);
-    if (result.truncated) $("visitor-map-state").textContent += " Showing the newest 500 records; older records are not included.";
-  } catch (error) {
-    $("visitor-map-state").textContent = "Map data unavailable: " + error.message;
-    updateMapActions([]);
-  } finally {
-    state.mapFlight = false;
-  }
-}
-
-async function copyText(value) {
-  if (!value) throw new Error("No map link is available.");
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value);
-    return;
-  }
-  const input = document.createElement("textarea");
-  input.value = value;
-  input.setAttribute("readonly", "");
-  input.style.position = "fixed";
-  input.style.opacity = "0";
-  document.body.appendChild(input);
-  input.select();
-  const copied = document.execCommand("copy");
-  input.remove();
-  if (!copied) throw new Error("Clipboard access is unavailable in this browser.");
-}
-
-function exportMapGeoJSON(points) {
-  const features = points.map(point => ({
-    type: "Feature",
-    properties: { id: point.id, ip: point.ip, city: point.city, country: point.country, timestamp: point.timestamp },
-    geometry: { type: "Point", coordinates: [point.longitude, point.latitude] }
-  }));
-  const blob = new Blob([JSON.stringify({ type: "FeatureCollection", features }, null, 2)], { type: "application/geo+json" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = "rakib-ip-map-points.geojson";
-  anchor.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function renderVisitorMap(records) {
-  const status = $("visitor-map-state");
-  const node = $("visitor-map");
-  if (!window.L) {
-    status.textContent = "Map library unavailable. Check the Leaflet CDN connection; map links and GeoJSON export remain available when coordinates load.";
-    updateMapActions(records);
-    return;
-  }
-  if (!visitorMap) {
-    visitorMap = L.map(node, { scrollWheelZoom: false }).setView([20, 0], 2);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 18,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(visitorMap);
-    visitorMarkers = L.featureGroup().addTo(visitorMap);
-  }
-  visitorMarkers.clearLayers();
-  const points = [];
-  for (const record of records) {
-    const lat = Number(record.latitude);
-    const lon = Number(record.longitude);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
-    const place = [record.city, record.country].filter(Boolean).join(", ") || "Approximate location";
-    const mapUrl = "https://www.openstreetmap.org/?mlat=" + encodeURIComponent(lat) + "&mlon=" + encodeURIComponent(lon) + "#map=11/" + encodeURIComponent(lat) + "/" + encodeURIComponent(lon);
-    const popup = "<strong>" + escapeHTML(place) + "</strong><br>" + escapeHTML(record.ip || "IP unavailable") + "<br><small>Approximate IP geolocation</small><br><a href=\"" + mapUrl + "\" target=\"_blank\" rel=\"noopener noreferrer\">Open this location</a>";
-    L.marker([lat, lon]).bindPopup(popup).addTo(visitorMarkers);
-    points.push([lat, lon]);
-  }
-  updateMapActions(records);
-  if (!points.length) {
-    status.textContent = records.length
-      ? "No valid coordinates were returned for the latest records."
-      : "No visitor records with coordinates are available yet.";
-    visitorMap.setView([20, 0], 2);
-  } else {
-    status.textContent = points.length + " approximate location" + (points.length === 1 ? "" : "s") + " mapped from the newest " + records.length + " visitor records.";
-    if (points.length === 1) visitorMap.setView(points[0], 8);
-    else visitorMap.fitBounds(visitorMarkers.getBounds().pad(0.18), { maxZoom: 8 });
-  }
-  requestAnimationFrame(() => visitorMap.invalidateSize());
-}
 
 function renderHistory(records) {
   const list = $("history-list");
@@ -371,24 +258,115 @@ function renderFilters(records) {
   update("history-device", records.map(record => record.device?.category), "All devices", state.device);
 }
 
+let visitorDetailMap = null;
+
+function detailValue(value) {
+  if (value === null || value === undefined || value === "") return "Unavailable";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (Array.isArray(value)) return value.length ? value.join(", ") : "Unavailable";
+  if (typeof value === "object") return Object.entries(value).map(([key, item]) => key + ": " + (item ?? "Unavailable")).join(" · ");
+  return String(value);
+}
+
+function addDetailGroup(title, entries) {
+  return '<section class="detail-group"><h3>' + escapeHTML(title) + '</h3><div class="dialog-grid">' +
+    entries.map(([label, value]) => '<div class="dialog-field"><span>' + escapeHTML(label) +
+      '</span><strong>' + escapeHTML(detailValue(value)) + '</strong></div>').join("") +
+    '</div></section>';
+}
+
+function renderVisitorDetailMap(record) {
+  const note = $("visitor-detail-map-note");
+  const node = $("visitor-detail-map");
+  const lat = Number(fieldValue(record.geo, "latitude"));
+  const lon = Number(fieldValue(record.geo, "longitude"));
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    note.textContent = "This visitor record has no valid IP-based coordinates. The location cannot be mapped.";
+    node.hidden = true;
+    return;
+  }
+  node.hidden = false;
+  note.textContent = "Approximate IP-based location only; this is not the phone's GPS position.";
+  const mapUrl = "https://www.openstreetmap.org/?mlat=" + encodeURIComponent(lat) +
+    "&mlon=" + encodeURIComponent(lon) + "#map=11/" + encodeURIComponent(lat) + "/" + encodeURIComponent(lon);
+  if (!window.L) {
+    note.innerHTML = "Map library unavailable. <a href=\"" + mapUrl + "\" target=\"_blank\" rel=\"noopener noreferrer\">Open approximate location in OpenStreetMap</a>.";
+    return;
+  }
+  if (visitorDetailMap) {
+    visitorDetailMap.remove();
+    visitorDetailMap = null;
+  }
+  visitorDetailMap = L.map(node, { scrollWheelZoom: false }).setView([lat, lon], 8);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(visitorDetailMap);
+  L.marker([lat, lon]).addTo(visitorDetailMap).bindPopup(
+    escapeHTML([fieldValue(record.geo, "city"), fieldValue(record.geo, "country")].filter(v => v !== "Unavailable").join(", ") || "Approximate location") +
+    "<br>" + escapeHTML(record.ip || "IP unavailable") + "<br><small>Approximate IP geolocation</small>"
+  ).openPopup();
+  requestAnimationFrame(() => visitorDetailMap?.invalidateSize());
+}
+
 async function showDetail(id) {
   try {
     const record = await api(`/api/admin/history/${encodeURIComponent(id)}`);
-    const entries = [
-      ["Full IP", record.ip], ["Masked IP", record.maskedIP],
-      ["ISP", fieldValue(record.geo, "isp")], ["Organization", fieldValue(record.geo, "organization")],
-      ["ASN", fieldValue(record.geo, "asn")], ["Country", fieldValue(record.geo, "country")],
-      ["Region", fieldValue(record.geo, "region")], ["City", fieldValue(record.geo, "city")],
-      ["Postal", fieldValue(record.geo, "postal")], ["Timezone", fieldValue(record.geo, "timezone")],
-      ["Coordinates", `${fieldValue(record.geo, "latitude")}, ${fieldValue(record.geo, "longitude")}`],
-      ["Device", [record.device?.brand, record.device?.model, record.device?.category].filter(Boolean).join(" ")],
-      ["Operating system", [record.os?.name, record.os?.version].filter(Boolean).join(" ")],
-      ["Browser", [record.browser?.name, record.browser?.version].filter(Boolean).join(" ")],
-      ["User-Agent", record.userAgent], ["Language", record.language], ["Referrer", record.referrer], ["Timestamp", record.timestamp]
+    const client = record.client || {};
+    const hints = client.deviceHints || {};
+    const connection = client.connection || {};
+    const geoFields = ["country", "countryCode", "region", "city", "postal", "timezone", "isp", "organization", "asn", "latitude", "longitude"];
+    const networkEntries = [
+      ["Full IP address", record.ip], ["Masked IP", record.maskedIP],
+      ["IP version", record.ip && record.ip !== "Unavailable" ? (record.ip.includes(":") ? "IPv6" : "IPv4") : null],
+      ...geoFields.map(key => [key === "countryCode" ? "Country code" : key === "isp" ? "ISP" : key[0].toUpperCase() + key.slice(1), fieldValue(record.geo, key)]),
+      ["Geolocation source", record.geo?.source], ["Location precision", record.geo?.precision],
+      ["Geolocation status", record.geo?.status]
+    ];
+    const securityEntries = ["vpn", "proxy", "tor", "hosting"].map(key => [
+      key.toUpperCase() + " detected (provider-reported)", record.security?.[key]?.value ?? record.security?.[key] ?? null
+    ]);
+    const deviceEntries = [
+      ["Device brand", record.device?.brand], ["Device model", record.device?.model],
+      ["Device category", record.device?.category], ["Device detection status", record.device?.status],
+      ["Operating system", record.os?.name], ["OS version", record.os?.version],
+      ["Browser", record.browser?.name], ["Browser version", record.browser?.version],
+      ["Browser engine", record.engine?.name], ["Engine version", record.engine?.version],
+      ["User-Agent", record.userAgent]
+    ];
+    const browserEntries = [
+      ["Browser platform", client.platform], ["Device model hint", hints.model],
+      ["Platform version hint", hints.platformVersion], ["CPU architecture hint", hints.architecture],
+      ["Device bitness hint", hints.bitness], ["Screen resolution", client.screen ? client.screen.width + " × " + client.screen.height : null],
+      ["Viewport size", client.viewport ? client.viewport.width + " × " + client.viewport.height : null],
+      ["Pixel ratio", client.pixelRatio], ["Device memory estimate (GB)", client.deviceMemory],
+      ["Logical CPU cores", client.hardwareConcurrency], ["Touch support", client.touchSupport],
+      ["Touch points", client.touchPoints], ["Language", record.language || client.language],
+      ["Preferred languages", client.languages], ["Timezone", client.timezone],
+      ["Color scheme", client.colorScheme], ["Browser online status", client.online]
+    ];
+    const connectionEntries = [
+      ["Connection type", connection.type], ["Effective connection type", connection.effectiveType],
+      ["Estimated downlink (Mbps)", connection.downlink], ["Estimated round-trip time (ms)", connection.rtt],
+      ["Data saver enabled", connection.saveData]
+    ];
+    const activityEntries = [
+      ["Referrer", record.referrer], ["Visited at", record.timestamp],
+      ["Returning visitor", record.analytics?.returningVisitor],
+      ["Previous visits from this IP", record.analytics?.previousVisits],
+      ["Analytics session ID", record.analytics?.sessionId]
     ];
     $("dialog-title").textContent = `Visitor ${record.id.slice(-8)}`;
-    $("dialog-content").innerHTML = `<div class="dialog-grid">${entries.map(([label, value]) => `<div class="dialog-field"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value || "Unavailable")}</strong></div>`).join("")}</div>`;
+    $("dialog-content").innerHTML =
+      addDetailGroup("IP & geolocation", networkEntries) +
+      addDetailGroup("Network security signals", securityEntries) +
+      addDetailGroup("Phone / device & software", deviceEntries) +
+      addDetailGroup("Browser-reported device information", browserEntries) +
+      addDetailGroup("Network connection hints", connectionEntries) +
+      addDetailGroup("Visit & session information", activityEntries);
+    $("visitor-detail-map").hidden = false;
     $("visitor-dialog").showModal();
+    requestAnimationFrame(() => renderVisitorDetailMap(record));
   } catch (error) {
     setMessage($("admin-message"), `Could not load record: ${error.message}`, "error");
   }
@@ -475,33 +453,11 @@ document.querySelectorAll("[data-clear]").forEach(button => button.addEventListe
     button.disabled = false;
   }
 }));
-$("copy-map-link").addEventListener("click", async () => {
-  try {
-    await copyText(mapUrlForPoints(state.mapPoints));
-    setMessage($("admin-message"), "Map link copied.", "success");
-  } catch (error) { setMessage($("admin-message"), error.message, "error"); }
-});
-$("share-map-link").addEventListener("click", async () => {
-  const url = mapUrlForPoints(state.mapPoints);
-  if (!url) return;
-  try {
-    if (navigator.share) await navigator.share({ title: "RAKIB IP visitor map", text: "Approximate IP-based visitor locations", url });
-    else { await copyText(url); setMessage($("admin-message"), "Sharing is not supported here; map link copied instead.", "success"); }
-  } catch (error) {
-    if (error.name !== "AbortError") setMessage($("admin-message"), "Could not share map: " + error.message, "error");
-  }
-});
-$("export-map-geojson").addEventListener("click", () => {
-  if (state.mapPoints.length) exportMapGeoJSON(state.mapPoints);
-});
-$("fit-map").addEventListener("click", () => {
-  if (!visitorMap || !visitorMarkers || !visitorMarkers.getLayers().length) return;
-  visitorMap.fitBounds(visitorMarkers.getBounds().pad(0.18), { maxZoom: 8 });
-});
 $("export-csv").addEventListener("click", () => exportRecords("csv"));
 $("export-json").addEventListener("click", () => exportRecords("json"));
 $("refresh-admin").addEventListener("click", refreshAll);
 $("dialog-close").addEventListener("click", () => $("visitor-dialog").close());
+$("visitor-dialog").addEventListener("close", () => { if (visitorDetailMap) { visitorDetailMap.remove(); visitorDetailMap = null; } });
 $("visitor-dialog").addEventListener("click", event => { if (event.target === $("visitor-dialog")) $("visitor-dialog").close(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("admin-view").hidden) refreshAll(); });
 window.addEventListener("pagehide", stopLive);
