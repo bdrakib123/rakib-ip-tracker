@@ -38,7 +38,7 @@ npm audit --omit=dev
 
 ## Render Dashboard deployment
 
-See [Render Web Service deployment](docs/DEPLOYMENT_GUIDE.md) for the manual setup, storage-specific environment variables, health check, and rollback guidance. Render supplies `PORT`; the server binds to `0.0.0.0`. A JSON-backed production service needs a persistent disk and one process. Neon-backed operation requires an initialized compatible schema and a separately verified data migration before any cutover. No Render service, Neon connection, or production data migration has been verified here.
+See [Render Web Service deployment](docs/DEPLOYMENT_GUIDE.md) for the manual setup, storage-specific environment variables, health check, and rollback guidance. Render supplies `PORT`; the server binds to `0.0.0.0`. A JSON-backed production service needs a persistent disk and one process. Neon-backed operation requires an initialized compatible schema. MongoDB-backed operation requires only a valid connection URL and automatically initializes its collections/indexes; it does not import old JSON/Neon history. No Render service or production database connection has been verified here.
 
 ## Documentation
 
