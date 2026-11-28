@@ -8,7 +8,7 @@ Version **3.0.0** is the unified, privacy-conscious IP intelligence dashboard. T
 - Render is the only supported deployment target. Configure a Web Service manually in the Render Dashboard.
 - Storage can be versioned JSON or Neon PostgreSQL. JSON storage requires a persistent Render disk, an exclusive single-process lock, atomic writes, and a 64 MiB file limit. Neon requires explicit `STORAGE_BACKEND=neon-postgres` and `DATABASE_URL`; there is no fallback between backends.
 - Stored IP values are encrypted with AES-256-GCM, with keyed hashes for repeat-visitor checks and admin search.
-- Public history exposes masked IPs and coarse location; detailed records require server-side admin authentication.
+- The public visitor dashboard is usable without an account or login. It displays only the current visitor’s own connection details; public history masks IPs. Detailed records and destructive admin controls remain protected by server-side administrator authentication.
 - Database migrations are manual and never run at startup.
 
 Changing the existing JSON-backed service to Neon is not a data migration. The legacy JSON dataset has not been imported or reconciled; preserve the existing storage and encryption key until an approved migration and recovery procedure is completed. Production remains **NO-GO** until owner-side data, proxy, backup, and Render configuration checks pass.
@@ -23,7 +23,7 @@ Changing the existing JSON-backed service to Neon is not a data migration. The l
    npm start
    ```
 
-3. Open `http://localhost:3000`; `/healthz` is the health endpoint and `/admin` is the protected admin console.
+3. Open `http://localhost:3000`; the public dashboard requires no user login. `/healthz` is the health endpoint and `/admin` is the protected administrator console.
 
 Run checks from the repository root:
 
