@@ -15,7 +15,7 @@ All API responses use `Cache-Control: no-store`. JSON bodies are limited to 16 K
 | `GET /api/stats` | None | `200 {success:true,total,uniqueIPs,last24h,countries,devices,security:{available:false,reason}}` | `429`, generic `500` |
 | `POST /api/analytics/pageview` | `{path:string,duration?:number}`; path must be local; max duration 1 hour | `200 {success:true}` | `400` invalid path/duration; `429`; generic `500` |
 
-Public history serializers expose masked IP and coarse location only. The current intelligence/track response reports the requesting client's own detected IP for that client profile; it does not expose other visitors' full IPs or private history. Page analytics remove query and fragment components; titles, referrers, raw IPs, and user agents are not stored in analytics events.
+Public history serializers expose masked IP and coarse location only. The current intelligence/track response reports the requesting client's own detected IP for that client profile; it does not expose other visitors' full IPs or private history. Validated browser hints (model, platform version, architecture, bitness, device-memory estimate and pixel ratio) may be included when the browser supports them. These are browser-reported hints, not verified hardware identity. The optional public-page geolocation control is processed in the browser only and is not uploaded. Page analytics remove query and fragment components; titles, referrers, raw IPs, and user agents are not stored in analytics events.
 
 ## Authentication
 
@@ -34,6 +34,8 @@ Both contracts require admin authentication. The default preserves the legacy ar
 Returns `200 {success:true,count:number,data:[detailedRecord],page:number,limit:number,total:number,pages:number}`. `count` is the current page length. Errors include `401` unauthorized, `400` for an unsupported contract selector, and generic `500`.
 
 The V3 console requests `GET /api/admin/history?contract=v3...`, which returns `200 {success:true,data:{page,limit,total,pages,data:[detailedRecord]}}`. `contract=legacy` is equivalent to the default. Unknown contract values return `400`. This query selector lets old clients and V3 use the same route without weakening access control.
+
+`GET /api/admin/map/points?limit=500` returns the newest 1–500 admin-visible visitor records that have valid latitude/longitude values: `200 {success:true,data:{points:[{id,latitude,longitude,ip,city,country,timestamp}],totalRecords,mappedRecords,limit,truncated}}`. Coordinates are approximate IP geolocation. The endpoint is admin-session protected; invalid limits return `400`, missing/expired sessions return `401`, and storage failures return the generic server error contract. It does not expose unmasked IP addresses.
 
 `GET /api/admin/history/:id` returns `200 {success:true,data:detailedRecord}`, `401`, `404 {success:false,error:{code:"NOT_FOUND",message}}`, or generic `500`.
 

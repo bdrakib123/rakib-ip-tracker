@@ -6,10 +6,10 @@ Version **3.0.0** is the unified, privacy-conscious IP intelligence dashboard. T
 
 - Node.js `>=20.18.1`; Express 5 and UAParser.js.
 - Render is the only supported deployment target. Configure a Web Service manually in the Render Dashboard.
-- Storage can be versioned JSON or Neon PostgreSQL. JSON storage requires a persistent Render disk, an exclusive single-process lock, atomic writes, and a 64 MiB file limit. Neon requires explicit `STORAGE_BACKEND=neon-postgres` and `DATABASE_URL`; there is no fallback between backends.
+- Storage supports versioned JSON, MongoDB, or Neon PostgreSQL. JSON requires a persistent Render disk, an exclusive single-process lock, atomic writes, and a 64 MiB file limit. MongoDB uses `STORAGE_BACKEND=mongodb` plus `MONGODB_URI` (and optional `MONGODB_DB_NAME`); it creates collections and indexes automatically at startup and requires no migration command. Neon uses `STORAGE_BACKEND=neon-postgres` plus `DATABASE_URL` and requires its one-time schema migration. There is no fallback between backends.
 - Stored IP values are encrypted with AES-256-GCM, with keyed hashes for repeat-visitor checks and admin search.
-- Public history exposes masked IPs and coarse location; detailed records require server-side admin authentication.
-- Database migrations are manual and never run at startup.
+- The public visitor dashboard is usable without an account or login. It displays only the current visitor’s own connection details; public history masks IPs. Detailed records and destructive admin controls remain protected by server-side administrator authentication.
+- Only Neon schema migrations are manual (`npm run migrate:neon`). MongoDB collections and indexes are initialized automatically. Switching to MongoDB starts a fresh history; old JSON/Neon records are not imported.
 
 Changing the existing JSON-backed service to Neon is not a data migration. The legacy JSON dataset has not been imported or reconciled; preserve the existing storage and encryption key until an approved migration and recovery procedure is completed. Production remains **NO-GO** until owner-side data, proxy, backup, and Render configuration checks pass.
 
@@ -23,7 +23,7 @@ Changing the existing JSON-backed service to Neon is not a data migration. The l
    npm start
    ```
 
-3. Open `http://localhost:3000`; `/healthz` is the health endpoint and `/admin` is the protected admin console.
+3. Open `http://localhost:3000`; the public dashboard requires no user login. `/healthz` is the health endpoint and `/admin` is the protected administrator console.
 
 Run checks from the repository root:
 
@@ -38,7 +38,7 @@ npm audit --omit=dev
 
 ## Render Dashboard deployment
 
-See [Render Web Service deployment](docs/DEPLOYMENT_GUIDE.md) for the manual setup, storage-specific environment variables, health check, and rollback guidance. Render supplies `PORT`; the server binds to `0.0.0.0`. A JSON-backed production service needs a persistent disk and one process. Neon-backed operation requires an initialized compatible schema and a separately verified data migration before any cutover. No Render service, Neon connection, or production data migration has been verified here.
+See [Render Web Service deployment](docs/DEPLOYMENT_GUIDE.md) for the manual setup, storage-specific environment variables, health check, and rollback guidance. Render supplies `PORT`; the server binds to `0.0.0.0`. A JSON-backed production service needs a persistent disk and one process. Neon-backed operation requires an initialized compatible schema. MongoDB-backed operation requires only a valid connection URL and automatically initializes its collections/indexes; it does not import old JSON/Neon history. No Render service or production database connection has been verified here.
 
 ## Documentation
 

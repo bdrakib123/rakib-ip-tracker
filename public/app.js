@@ -34,6 +34,8 @@ function collectClientSignals() {
     touchPoints: navigator.maxTouchPoints ?? 0,
     touchSupport: navigator.maxTouchPoints > 0 || "ontouchstart" in window,
     hardwareConcurrency: navigator.hardwareConcurrency || null,
+    deviceMemory: Number.isFinite(navigator.deviceMemory) ? navigator.deviceMemory : null,
+    pixelRatio: Number.isFinite(window.devicePixelRatio) ? window.devicePixelRatio : null,
     connection: connection ? {
       type: connection.type || null,
       effectiveType: connection.effectiveType || null,
@@ -64,6 +66,16 @@ function renderProfile(data) {
   const device = data.device || {};
   const fields = geo.fields || {};
   byId("public-ip").textContent = data.ip || placeholder;
+  const ipText = String(data.ip || "");
+  byId("ip-version").textContent = ipText.includes(":") ? "IPv6" : ipText.includes(".") ? "IPv4" : placeholder;
+  byId("geo-source").textContent = geo.source || "Not reported";
+  const security = geo.security || {};
+  for (const name of ["vpn", "proxy", "tor", "hosting"]) {
+    const item = security[name];
+    byId("security-" + name).textContent = item?.status === "available" && typeof item.value === "boolean"
+      ? (item.value ? "Detected" : "Not detected") : "Not checked / unavailable";
+    byId("security-" + name).title = "Provider-reported signal only; false does not prove the absence of VPN or proxy use.";
+  }
 
   for (const name of ["isp", "organization", "asn", "region", "city", "postal", "timezone"]) {
     const node = document.querySelector(`[data-geo="${name}"]`);
@@ -156,7 +168,13 @@ function renderClient(client) {
       : null,
     online: client.online === null ? null : client.online ? "Online" : "Offline",
     touch: client.touchSupport === null ? null : client.touchSupport ? `${client.touchPoints ?? 0} touch points` : "Not supported",
-    hardwareConcurrency: client.hardwareConcurrency ? `${client.hardwareConcurrency} threads` : null
+    hardwareConcurrency: client.hardwareConcurrency ? `${client.hardwareConcurrency} threads` : null,
+    deviceMemory: Number.isFinite(client.deviceMemory) ? `about ${client.deviceMemory} GB (browser estimate)` : null,
+    pixelRatio: Number.isFinite(client.pixelRatio) ? `${client.pixelRatio}×` : null,
+    deviceModel: client.deviceHints?.model || null,
+    platformVersion: client.deviceHints?.platformVersion || null,
+    architecture: client.deviceHints?.architecture || null,
+    bitness: client.deviceHints?.bitness ? `${client.deviceHints.bitness}-bit` : null
   };
   for (const [key, value] of Object.entries(values)) {
     const node = document.querySelector(`[data-client="${key}"]`);
@@ -177,10 +195,17 @@ async function loadProfile() {
   byId("profile-message").hidden = true;
   setState(byId("profile-live"), "loading", "Refreshing profile");
   try {
+    const clientSignals = collectClientSignals();
+    if (navigator.userAgentData?.getHighEntropyValues) {
+      try {
+        const hints = await navigator.userAgentData.getHighEntropyValues(["model", "platformVersion", "architecture", "bitness"]);
+        clientSignals.deviceHints = { model: hints.model || null, platformVersion: hints.platformVersion || null, architecture: hints.architecture || null, bitness: hints.bitness || null };
+      } catch {}
+    }
     const response = await fetch("/api/public/intelligence", {
       method: "POST", cache: "no-store", credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ client: collectClientSignals() })
+      body: JSON.stringify({ client: clientSignals })
     });
     const payload = await response.json();
     if (!response.ok || !payload.success || !payload.data) throw new Error(payload.error?.message || "Profile service unavailable");
@@ -198,6 +223,55 @@ async function loadProfile() {
 }
 
 byId("refresh-profile").addEventListener("click", loadProfile);
+
+byId("request-location").addEventListener("click", () => {
+  const result = byId("current-location-result");
+  const button = byId("request-location");
+  if (!navigator.geolocation) {
+    result.textContent = "This browser does not support device geolocation.";
+    return;
+  }
+  button.disabled = true;
+  result.textContent = "Waiting for your browser permission and location…";
+  navigator.geolocation.getCurrentPosition(position => {
+    const { latitude, longitude, accuracy } = position.coords;
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+      result.textContent = "The browser returned invalid coordinates.";
+      button.disabled = false;
+      return;
+    }
+    const lat = latitude.toFixed(6), lon = longitude.toFixed(6);
+    const radius = Number.isFinite(accuracy) ? Math.round(accuracy) : null;
+    result.textContent = "Device-reported coordinates: " + lat + ", " + lon +
+      (radius === null ? "" : " · estimated accuracy radius ±" + radius + " m") +
+      " · " + new Date(position.timestamp).toLocaleString() +
+      ". This is a browser/device estimate, not a guaranteed GPS fix. It was not uploaded or saved.";
+    const mapNode = byId("current-location-map");
+    mapNode.hidden = false;
+    if (window.L) {
+      if (!window.currentLocationMap) {
+        window.currentLocationMap = L.map(mapNode, { scrollWheelZoom: false }).setView([latitude, longitude], 15);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(window.currentLocationMap);
+        window.currentLocationMarker = L.marker([latitude, longitude]).addTo(window.currentLocationMap);
+        window.currentLocationAccuracy = L.circle([latitude, longitude], { radius: accuracy || 50 }).addTo(window.currentLocationMap);
+      } else {
+        window.currentLocationMap.setView([latitude, longitude], 15);
+        window.currentLocationMarker.setLatLng([latitude, longitude]);
+        window.currentLocationAccuracy.setLatLng([latitude, longitude]).setRadius(accuracy || 50);
+      }
+      requestAnimationFrame(() => window.currentLocationMap.invalidateSize());
+    }
+    const link = byId("current-location-link");
+    link.href = "https://www.openstreetmap.org/?mlat=" + lat + "&mlon=" + lon + "#map=15/" + lat + "/" + lon;
+    link.hidden = false;
+    button.disabled = false;
+    button.textContent = "Refresh current location";
+  }, error => {
+    const messages = { 1: "Permission denied. Allow location access in your browser settings if you want to share it with this page.", 2: "Your device could not determine its location.", 3: "Location request timed out. Try again." };
+    result.textContent = messages[error.code] || "Device location is unavailable.";
+    button.disabled = false;
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+});
 byId("nav-toggle").addEventListener("click", () => {
   const expanded = byId("nav-toggle").getAttribute("aria-expanded") === "true";
   byId("nav-toggle").setAttribute("aria-expanded", String(!expanded));

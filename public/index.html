@@ -23,7 +23,7 @@
     <nav id="main-navigation" class="desktop-nav" aria-label="Main navigation">
       <a href="#profile">Your profile</a><a href="#history">Privacy</a>
     </nav>
-    <a class="button button-quiet admin-link" href="/admin"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3Z"/><path d="M9 12h6m-3-3v6"/></svg><span>Admin panel</span></a>
+    
   </header>
 
   <main class="page-shell">
@@ -48,7 +48,7 @@
         <article class="glass-card network-card">
           <div class="card-topline"><span class="card-icon icon-cyan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18m0-18a14 14 0 0 0 0 18"/></svg></span><span class="card-caption">NETWORK INTELLIGENCE</span><span id="network-status" class="status-tag">—</span></div>
           <div class="ip-display"><span class="field-label">PUBLIC IP ADDRESS</span><div class="ip-value-row"><strong id="public-ip">—</strong><button id="copy-ip" class="copy-button" type="button" aria-label="Copy public IP" title="Copy IP address"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button></div></div>
-          <div class="detail-list"><div class="detail-row"><span>Internet provider</span><strong data-geo="isp">—</strong></div><div class="detail-row"><span>Organization</span><strong data-geo="organization">—</strong></div><div class="detail-row"><span>Network / ASN</span><strong data-geo="asn">—</strong></div></div>
+          <div class="detail-list"><div class="detail-row"><span>IP version</span><strong id="ip-version">—</strong></div><div class="detail-row"><span>Internet provider</span><strong data-geo="isp">—</strong></div><div class="detail-row"><span>Organization</span><strong data-geo="organization">—</strong></div><div class="detail-row"><span>Network / ASN</span><strong data-geo="asn">—</strong></div><div class="detail-row"><span>Geolocation source</span><strong id="geo-source">—</strong></div></div>
         </article>
 
         <article class="glass-card location-card">
@@ -72,11 +72,30 @@
     <section class="section-block signals-section" aria-labelledby="signals-title">
       <div class="section-heading"><div><p class="section-kicker">BROWSER-SHARED SIGNALS</p><h2 id="signals-title">Your device, in context</h2></div><p class="section-note">Collected from standard browser features only. Unsupported values are clearly marked.</p></div>
       <div id="signals-grid" class="signals-grid">
-        <div class="signal-tile"><span>Screen size</span><strong data-client="screen">—</strong></div><div class="signal-tile"><span>Viewport</span><strong data-client="viewport">—</strong></div><div class="signal-tile"><span>Language</span><strong data-client="language">—</strong></div><div class="signal-tile"><span>Browser timezone</span><strong data-client="timezone">—</strong></div><div class="signal-tile"><span>Platform</span><strong data-client="platform">—</strong></div><div class="signal-tile"><span>Color scheme</span><strong data-client="colorScheme">—</strong></div><div class="signal-tile"><span>Connection</span><strong data-client="connection">—</strong></div><div class="signal-tile"><span>Online status</span><strong data-client="online">—</strong></div><div class="signal-tile"><span>Touch support</span><strong data-client="touch">—</strong></div><div class="signal-tile"><span>CPU threads</span><strong data-client="hardwareConcurrency">—</strong></div>
+        <div class="signal-tile"><span>Screen size</span><strong data-client="screen">—</strong></div><div class="signal-tile"><span>Viewport</span><strong data-client="viewport">—</strong></div><div class="signal-tile"><span>Language</span><strong data-client="language">—</strong></div><div class="signal-tile"><span>Browser timezone</span><strong data-client="timezone">—</strong></div><div class="signal-tile"><span>Platform</span><strong data-client="platform">—</strong></div><div class="signal-tile"><span>Color scheme</span><strong data-client="colorScheme">—</strong></div><div class="signal-tile"><span>Connection</span><strong data-client="connection">—</strong></div><div class="signal-tile"><span>Online status</span><strong data-client="online">—</strong></div><div class="signal-tile"><span>Touch support</span><strong data-client="touch">—</strong></div><div class="signal-tile"><span>CPU threads</span><strong data-client="hardwareConcurrency">—</strong></div><div class="signal-tile"><span>Browser-reported device model</span><strong data-client="deviceModel">—</strong></div><div class="signal-tile"><span>OS version hint</span><strong data-client="platformVersion">—</strong></div><div class="signal-tile"><span>CPU architecture hint</span><strong data-client="architecture">—</strong></div><div class="signal-tile"><span>Device bitness hint</span><strong data-client="bitness">—</strong></div><div class="signal-tile"><span>Device memory estimate</span><strong data-client="deviceMemory">—</strong></div><div class="signal-tile"><span>Screen pixel ratio</span><strong data-client="pixelRatio">—</strong></div>
       </div>
     </section>
 
-    <section id="history" class="privacy-banner"><div class="privacy-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></div><div><p class="section-kicker">PRIVACY, BY DEFAULT</p><h2>History stays masked.</h2><p>Public history shows masked IPs and coarse location only. Detailed visitor records and network data are available only to an authenticated administrator.</p></div><a href="/admin" class="text-link">Administrator access <span aria-hidden="true">→</span></a></section>
+    <section class="section-block extra-intelligence" aria-labelledby="extra-intelligence-title">
+      <div class="section-heading"><div><p class="section-kicker">OPTIONAL DEVICE DETAILS</p><h2 id="extra-intelligence-title">More network & device signals</h2></div></div>
+      <div class="signals-grid">
+        <div class="signal-tile"><span>VPN detected by provider</span><strong id="security-vpn">Not checked</strong></div>
+        <div class="signal-tile"><span>Proxy detected by provider</span><strong id="security-proxy">Not checked</strong></div>
+        <div class="signal-tile"><span>Tor detected by provider</span><strong id="security-tor">Not checked</strong></div>
+        <div class="signal-tile"><span>Hosting / datacenter IP</span><strong id="security-hosting">Not checked</strong></div>
+      </div>
+      <article class="glass-card precise-location-card">
+        <div><p class="section-kicker">OPTIONAL LOCATION PERMISSION</p><h3>Device-reported current location</h3>
+          <p class="section-note">Only requested after you press the button and approve your browser prompt. This location is shown on this device only and is not sent to our server or stored.</p>
+        </div>
+        <button id="request-location" class="button button-primary" type="button">Allow current location</button>
+        <div id="current-location-result" class="location-permission-result" role="status" aria-live="polite">Not requested. IP-based location above is approximate.</div>
+        <div id="current-location-map" class="profile-map" hidden></div>
+        <a id="current-location-link" class="text-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open device-reported location in OpenStreetMap ↗</a>
+      </article>
+    </section>
+
+    <section id="history" class="privacy-banner"><div class="privacy-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 5-3 8-7 10-4-2-7-5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></div><div><p class="section-kicker">PRIVACY, BY DEFAULT</p><h2>History stays masked.</h2><p>This page shows information about your own current connection. Other visitors’ detailed records are never exposed on the public dashboard.</p></div></section>
 
     <footer class="site-footer"><a class="brand brand-small" href="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17L20 3Z"/><path d="M14 27V13h7.5a4 4 0 0 1 0 8H14m6 0 7 6"/></svg></span><span class="brand-copy"><strong>RAKIB IP</strong><small>INTELLIGENCE SYSTEM</small></span></a><span>Approximate network insight. No fingerprinting.</span><span id="footer-year"></span></footer>
   </main>

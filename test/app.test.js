@@ -107,6 +107,20 @@ async function withServer(fn, { rateLimit = 30, trustProxyHops = 0, stagingPassw
   finally { server.closeAllConnections?.(); await new Promise(resolve => server.close(resolve)); await analytics.close(); }
 }
 
+test("client device hints are bounded and unsupported hints remain unavailable", async () => {
+  const { validateClientSignals } = require("../src/lib/validateClientSignals");
+  const result = validateClientSignals({ deviceHints: {
+    model: "Pixel 9", platformVersion: "15", architecture: "arm", bitness: "64",
+    ignored: "should not persist"
+  } });
+  assert.deepEqual(result.deviceHints, { model: "Pixel 9", platformVersion: "15", architecture: "arm", bitness: "64" });
+  assert.equal(validateClientSignals({ deviceHints: { model: "x".repeat(200), bitness: "128" } }).deviceHints.model.length, 80);
+  assert.equal(validateClientSignals({}).deviceHints.model, null);
+  assert.equal(validateClientSignals({ deviceMemory: 4, pixelRatio: 2.5 }).deviceMemory, 4);
+  assert.equal(validateClientSignals({ deviceMemory: 999, pixelRatio: -1 }).deviceMemory, null);
+  assert.equal(validateClientSignals({ deviceMemory: 999, pixelRatio: -1 }).pixelRatio, null);
+});
+
 test("public intelligence keeps IP and device data when geolocation fails", async () => {
   await withServer(async ({ origin, repository }) => {
     const response = await fetch(`${origin}/api/public/intelligence`, {
@@ -591,4 +605,41 @@ test("temporary staging access gate rate-limits repeated failed credentials with
     assert.deepEqual(statuses, [...Array(10).fill(401), 429]);
     assert.equal((await fetch(`${origin}/healthz`)).status, 200);
   }, { stagingPassword });
+});
+
+
+test("admin map points API returns validated approximate coordinates only to admins", async () => {
+  await withServer(async ({ origin, repository }) => {
+    repository.records.push({
+      _id: "map-record-1",
+      createdAt: new Date(),
+      ipMasked: "203.0.113.xxx",
+      geo: { latitude: 23.7806, longitude: 90.4070, city: "Dhaka", country: "Bangladesh" },
+      device: { category: "desktop" }
+    });
+    const locked = await fetch(origin + "/api/admin/map/points");
+    assert.equal(locked.status, 401);
+
+    const login = await fetch(origin + "/api/admin/auth/login", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({ password })
+    });
+    assert.equal(login.status, 200);
+    const cookie = login.headers.get("set-cookie").split(";")[0];
+
+    const response = await fetch(origin + "/api/admin/map/points?limit=50", { headers: { Cookie: cookie } });
+    const payload = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(payload.success, true);
+    assert.equal(payload.data.mappedRecords, 1);
+    assert.deepEqual(
+      (({ latitude, longitude, ip, city, country }) => ({ latitude, longitude, ip, city, country }))(payload.data.points[0]),
+      { latitude: 23.7806, longitude: 90.407, ip: "203.0.113.xxx", city: "Dhaka", country: "Bangladesh" }
+    );
+    assert.equal(JSON.stringify(payload).includes("203.0.113.1"), false);
+
+    const invalid = await fetch(origin + "/api/admin/map/points?limit=501", { headers: { Cookie: cookie } });
+    assert.equal(invalid.status, 400);
+  });
 });
