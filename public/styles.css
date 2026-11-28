@@ -260,3 +260,12 @@ input::placeholder { color: #66748b; }
   .precise-location-card { grid-template-columns: 1fr; padding: 16px; }
   .precise-location-card .button { width: 100%; }
 }
+
+/* Visitor detail sections and their per-record location map */
+.visitor-dialog { width: min(900px, calc(100vw - 28px)); max-height: min(90dvh, 900px); }
+.detail-group { margin-top: 22px; }
+.detail-group h3, .visitor-detail-map-wrap h3 { margin: 0 0 10px; color: #dbe7f7; font-size: 13px; letter-spacing: .04em; }
+.detail-group .dialog-grid { margin-top: 0; }
+.visitor-detail-map-wrap { margin-top: 24px; }
+.visitor-detail-map-wrap .admin-visitor-map { height: 300px; min-height: 260px; }
+.visitor-detail-map-wrap .map-disclaimer { margin-top: 10px; }
