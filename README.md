@@ -6,7 +6,7 @@ Version **3.0.0** is the unified, privacy-conscious IP intelligence dashboard. T
 
 - Node.js `>=20.18.1`; Express 5 and UAParser.js.
 - Render is the only supported deployment target. Configure a Web Service manually in the Render Dashboard.
-- Storage can be versioned JSON or Neon PostgreSQL. JSON storage requires a persistent Render disk, an exclusive single-process lock, atomic writes, and a 64 MiB file limit. Neon requires explicit `STORAGE_BACKEND=neon-postgres` and `DATABASE_URL`; there is no fallback between backends.
+- Storage supports versioned JSON, MongoDB, or Neon PostgreSQL. JSON requires a persistent Render disk and a single process. MongoDB uses `STORAGE_BACKEND=mongodb` plus `MONGODB_URI` (and optional `MONGODB_DB_NAME`); it creates collections and indexes automatically at startup and requires no migration command. Neon uses `STORAGE_BACKEND=neon-postgres` plus `DATABASE_URL` and requires its one-time schema migration. There is no fallback between backends. JSON storage requires a persistent Render disk, an exclusive single-process lock, atomic writes, and a 64 MiB file limit. Neon requires explicit `STORAGE_BACKEND=neon-postgres` and `DATABASE_URL`; there is no fallback between backends.
 - Stored IP values are encrypted with AES-256-GCM, with keyed hashes for repeat-visitor checks and admin search.
 - The public visitor dashboard is usable without an account or login. It displays only the current visitor’s own connection details; public history masks IPs. Detailed records and destructive admin controls remain protected by server-side administrator authentication.
 - Database migrations are manual and never run at startup.
