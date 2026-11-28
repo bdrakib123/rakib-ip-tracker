@@ -12,7 +12,7 @@ Choose **New → Web Service → Connect GitHub Repository**, then review the re
 | Branch | `main` (owner must confirm the intended release branch) |
 | Runtime | Node |
 | Root Directory | Blank (repository root) |
-| Build Command | `npm ci --omit=dev` |
+| Build Command | `npm install --omit=dev` |
 | Start Command | `npm start` |
 | Health Check Path | `/healthz` |
 | Node version | Must satisfy `>=20.18.1`; select and verify the supported version in Render settings/build logs |
