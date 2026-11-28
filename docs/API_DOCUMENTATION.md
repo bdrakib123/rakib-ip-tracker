@@ -35,6 +35,8 @@ Returns `200 {success:true,count:number,data:[detailedRecord],page:number,limit:
 
 The V3 console requests `GET /api/admin/history?contract=v3...`, which returns `200 {success:true,data:{page,limit,total,pages,data:[detailedRecord]}}`. `contract=legacy` is equivalent to the default. Unknown contract values return `400`. This query selector lets old clients and V3 use the same route without weakening access control.
 
+`GET /api/admin/map/points?limit=500` returns the newest 1–500 admin-visible visitor records that have valid latitude/longitude values: `200 {success:true,data:{points:[{id,latitude,longitude,ip,city,country,timestamp}],totalRecords,mappedRecords,limit,truncated}}`. Coordinates are approximate IP geolocation. The endpoint is admin-session protected; invalid limits return `400`, missing/expired sessions return `401`, and storage failures return the generic server error contract. It does not expose unmasked IP addresses.
+
 `GET /api/admin/history/:id` returns `200 {success:true,data:detailedRecord}`, `401`, `404 {success:false,error:{code:"NOT_FOUND",message}}`, or generic `500`.
 
 ## Legacy analytics contracts, privacy-reduced
