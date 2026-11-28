@@ -50,6 +50,17 @@ The application checks the schema and performs a lightweight database ping at st
 
 **Data cutover is blocked:** before switching an existing JSON-backed service, obtain a verified export/backup from the actual source disk, build and review an idempotent importer, preserve encryption-key continuity, compare record/event/session counts, and verify Neon recovery. Do not overwrite existing Neon records or assume a branch is empty.
 
+### MongoDB storage
+
+MongoDB mode creates its collections and indexes automatically during application startup. No SQL migration or import command is required. Configure:
+
+- `STORAGE_BACKEND=mongodb`
+- `MONGODB_URI` as a secret containing the Atlas/compatible MongoDB connection string
+- `MONGODB_DB_NAME` optionally to select a database; otherwise the database in the URI is used
+- Do not set JSON-only `STORAGE_MOUNT_PATH`, `STORAGE_FILE`, or `BACKUP_DIR`
+
+The first run creates an empty visitor history. New visitor records, analytics events, admin sessions, and rate-limit buckets are stored in MongoDB. This backend does not import previous JSON or Neon history. The MongoDB user needs permission to create collections and indexes. The app fails startup if it cannot connect or initialize indexes; it does not silently fall back to JSON.
+
 ## Environment variables and secrets
 
 Configure values through the Render service's protected Environment page. Never place secret values in Git, commands, screenshots, logs, or support reports.
