@@ -31,7 +31,7 @@ async function assertPersistentMountAvailable(mountPath, mountInfoFile = "/proc/
   }
 }
 
-async function createStorageRepository(config, { neonFactory, neonRepositoryFactory } = {}) {
+async function createStorageRepository(config, { neonFactory, neonRepositoryFactory, mongoClientFactory } = {}) {
   if (config?.storageBackend === "mongodb") {
     if (config.stagingMode === true || config.stagingEphemeralStorage === true) {
       const error = new Error("Temporary staging storage cannot use MongoDB mode.");
@@ -44,7 +44,7 @@ async function createStorageRepository(config, { neonFactory, neonRepositoryFact
       throw error;
     }
     const { createMongoRepository } = require("./mongoRepository");
-    return createMongoRepository({ uri: config.mongoUri, databaseName: config.mongoDatabaseName, clientFactory: arguments[1]?.mongoClientFactory });
+    return createMongoRepository({ uri: config.mongoUri, databaseName: config.mongoDatabaseName, clientFactory: mongoClientFactory });
   }
   if (config?.storageBackend === "neon-postgres") {
     if (config.stagingMode === true || config.stagingEphemeralStorage === true) {
