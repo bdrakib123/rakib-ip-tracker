@@ -80,7 +80,11 @@ function loadConfig(env = process.env) {
     throw new Error("Temporary staging storage requires STORAGE_BACKEND=json-file.");
   }
   const databaseUrl = storageBackend === "neon-postgres" ? required(env, "DATABASE_URL") : null;
+  const mongoUri = storageBackend === "mongodb" ? required(env, "MONGODB_URI") : null;
+  const mongoDatabaseName = storageBackend === "mongodb" && env.MONGODB_DB_NAME ? String(env.MONGODB_DB_NAME).trim() : null;
+  if (mongoDatabaseName && !/^[a-zA-Z0-9_-]{1,63}$/.test(mongoDatabaseName)) throw new Error("MONGODB_DB_NAME must be a valid database name.");
   if (databaseUrl && !/^postgres(?:ql)?:\/\//i.test(databaseUrl)) throw new Error("DATABASE_URL must be a PostgreSQL connection URL.");
+  if (mongoUri && !/^mongodb(?:\+srv)?:\/\//i.test(mongoUri)) throw new Error("MONGODB_URI must be a MongoDB connection URL.");
   if (["neon-postgres", "mongodb"].includes(storageBackend) && (env.STORAGE_MOUNT_PATH || env.STORAGE_FILE || env.BACKUP_DIR)) {
     throw new Error("Database storage cannot use JSON file, persistent mount, or JSON backup paths.");
   }
