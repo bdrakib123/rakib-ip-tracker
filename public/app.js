@@ -34,6 +34,8 @@ function collectClientSignals() {
     touchPoints: navigator.maxTouchPoints ?? 0,
     touchSupport: navigator.maxTouchPoints > 0 || "ontouchstart" in window,
     hardwareConcurrency: navigator.hardwareConcurrency || null,
+    deviceMemory: Number.isFinite(navigator.deviceMemory) ? navigator.deviceMemory : null,
+    pixelRatio: Number.isFinite(window.devicePixelRatio) ? window.devicePixelRatio : null,
     connection: connection ? {
       type: connection.type || null,
       effectiveType: connection.effectiveType || null,
@@ -65,7 +67,7 @@ function renderProfile(data) {
   const fields = geo.fields || {};
   byId("public-ip").textContent = data.ip || placeholder;
   const ipText = String(data.ip || "");
-  byId("ip-version").textContent = ipText.includes(":") ? "IPv6" : /^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(ipText) ? "IPv4" : placeholder;
+  byId("ip-version").textContent = ipText.includes(":") ? "IPv6" : ipText.includes(".") ? "IPv4" : placeholder;
   byId("geo-source").textContent = geo.source || "Not reported";
   const security = geo.security || {};
   for (const name of ["vpn", "proxy", "tor", "hosting"]) {
@@ -167,6 +169,8 @@ function renderClient(client) {
     online: client.online === null ? null : client.online ? "Online" : "Offline",
     touch: client.touchSupport === null ? null : client.touchSupport ? `${client.touchPoints ?? 0} touch points` : "Not supported",
     hardwareConcurrency: client.hardwareConcurrency ? `${client.hardwareConcurrency} threads` : null,
+    deviceMemory: Number.isFinite(client.deviceMemory) ? `about ${client.deviceMemory} GB (browser estimate)` : null,
+    pixelRatio: Number.isFinite(client.pixelRatio) ? `${client.pixelRatio}×` : null,
     deviceModel: client.deviceHints?.model || null,
     platformVersion: client.deviceHints?.platformVersion || null,
     architecture: client.deviceHints?.architecture || null,
