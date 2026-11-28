@@ -15,6 +15,7 @@ function validateClientSignals(input = {}) {
   const screen = input.screen || {};
   const viewport = input.viewport || {};
   const connection = input.connection || {};
+  const deviceHints = input.deviceHints || {};
   return {
     screen: { width: finiteInt(screen.width), height: finiteInt(screen.height) },
     viewport: { width: finiteInt(viewport.width), height: finiteInt(viewport.height) },
@@ -29,6 +30,12 @@ function validateClientSignals(input = {}) {
     touchPoints: finiteInt(input.touchPoints, { min: 0, max: 100 }),
     touchSupport: typeof input.touchSupport === "boolean" ? input.touchSupport : null,
     hardwareConcurrency: finiteInt(input.hardwareConcurrency, { min: 1, max: 256 }),
+    deviceHints: {
+      model: shortText(deviceHints.model, 80),
+      platformVersion: shortText(deviceHints.platformVersion, 40),
+      architecture: shortText(deviceHints.architecture, 40),
+      bitness: ["32", "64"].includes(String(deviceHints.bitness)) ? String(deviceHints.bitness) : null
+    },
     connection: {
       type: shortText(connection.type, 30),
       effectiveType: shortText(connection.effectiveType, 20),
