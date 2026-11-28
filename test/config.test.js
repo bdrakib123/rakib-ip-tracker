@@ -27,7 +27,7 @@ test("rejects weak secrets, unsafe proxy values, unsupported storage backends an
   assert.throws(() => loadConfig({ ...validEnv(), ADMIN_PASSWORD: "short" }), /at least 16/);
   assert.throws(() => loadConfig({ ...validEnv(), IP_ENCRYPTION_KEY: "not-a-key" }), /64 hexadecimal/);
   assert.throws(() => loadConfig({ ...validEnv(), TRUST_PROXY_HOPS: "true" }), /integer from 0 through 10/);
-  assert.throws(() => loadConfig({ ...validEnv(), STORAGE_BACKEND: "mongodb" }), /must be json-file/);
+  assert.throws(() => loadConfig({ ...validEnv(), STORAGE_BACKEND: "mongodb" }), /MONGODB_URI/);
   assert.throws(() => loadConfig({ ...validEnv(), GEO_PROVIDER: "unknown-provider" }), /Unsupported geolocation provider/);
 });
 
