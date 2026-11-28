@@ -32,7 +32,7 @@
       <section class="glass-card admin-map-card" aria-labelledby="visitor-map-title">
         <div class="card-heading map-heading"><div><p class="section-kicker">VISITOR GEOGRAPHY</p><h2 id="visitor-map-title">Approximate visitor map</h2><p id="visitor-map-state" class="history-state" role="status">Loading visitor coordinates…</p></div><div class="map-actions"><button id="copy-map-link" class="button button-quiet" type="button" disabled>Copy map link</button><button id="share-map-link" class="button button-quiet" type="button" disabled>Share map</button><button id="export-map-geojson" class="button button-quiet" type="button" disabled>Export GeoJSON</button><button id="fit-map" class="button button-quiet" type="button" disabled>Fit markers</button></div></div>
         <div id="visitor-map" class="admin-visitor-map" role="region" aria-label="Map of approximate visitor locations"></div>
-        <p class="map-disclaimer">Locations are approximate IP-based estimates, not device GPS. Only records on the current history page are plotted.</p>
+        <p class="map-disclaimer">Locations are approximate IP-based estimates, not device GPS. The map uses up to the newest 500 visitor records with valid coordinates, independently of the visible history page.</p>
       </section>
       <footer class="admin-footer"><span>Session protected with an HTTP-only cookie.</span><button id="refresh-admin" class="text-button" type="button">Refresh data</button></footer>
     </section>
