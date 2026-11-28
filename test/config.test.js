@@ -19,7 +19,7 @@ test("loads isolated config with bounded proxy and provider settings", () => {
   assert.equal(config.geoRetryCount, 2);
   assert.equal(config.storageBackend, "json-file");
   assert.match(config.storageFile, /visitors\.json$/);
-  assert.equal("mongoUri" in config, false);
+  assert.equal(config.mongoUri, null);
   assert.equal("mongoDb" in config, false);
 });
 
@@ -47,7 +47,7 @@ test("normal V3 config starts without database variables and ignores retired Mon
   const config = loadConfig({ ...env, MONGODB_URI: "not-used-and-not-parsed" });
   assert.equal(config.storageBackend, "json-file");
   assert.match(config.storageFile, /data[\\/]visitors\.json$/);
-  assert.equal("mongoUri" in config, false);
+  assert.equal(config.mongoUri, null);
 });
 
 test("production config requires an explicit proxy count and persistent mount", () => {
@@ -130,4 +130,32 @@ test("Render production can explicitly use Neon without file storage while JSON 
     STAGING_STORAGE_DIR: require("node:path").join(require("node:os").tmpdir(), "rakib-ip-config-staging")
   };
   assert.throws(() => loadConfig(staging), /requires STORAGE_BACKEND=json-file/);
+});
+
+test("MongoDB backend accepts a MongoDB URI without a migration URL or file storage", () => {
+  const env = {
+    ...validEnv(), NODE_ENV: "production", TRUST_PROXY_HOPS: "1",
+    STORAGE_BACKEND: "mongodb",
+    MONGODB_URI: "mongodb+srv://user:pass@example.mongodb.net/?retryWrites=true&w=majority",
+    MONGODB_DB_NAME: "rakib_ip_tracker"
+  };
+  delete env.STORAGE_FILE;
+  const config = loadConfig(env);
+  assert.equal(config.storageBackend, "mongodb");
+  assert.equal(config.mongoUri, env.MONGODB_URI);
+  assert.equal(config.mongoDatabaseName, "rakib_ip_tracker");
+  assert.equal(config.storageFile, null);
+  assert.equal(config.storageMountPath, null);
+  assert.throws(() => loadConfig({ ...env, MONGODB_URI: "not-a-mongodb-url" }), /MongoDB connection URL/);
+  const missingUri = { ...env }; delete missingUri.MONGODB_URI;
+  assert.throws(() => loadConfig(missingUri), /MONGODB_URI/);
+  assert.throws(() => loadConfig({ ...env, MONGODB_DB_NAME: "invalid database name" }), /database name/);
+  assert.throws(() => loadConfig({ ...env, STORAGE_FILE: "/var/data/visitors.json" }), /cannot use JSON file/);
+  assert.throws(() => loadConfig({ ...env, STORAGE_MOUNT_PATH: "/var/data" }), /cannot use JSON file/);
+  assert.throws(() => loadConfig({
+    ...env, STAGING_MODE: "true", STAGING_EPHEMERAL_STORAGE: "true",
+    STAGING_ACCESS_PASSWORD: "staging-only-password-that-is-long-enough-123",
+    STAGING_STORAGE_DIR: require("node:path").join(require("node:os").tmpdir(), "rakib-ip-mongo-staging"),
+    TRUST_PROXY_HOPS: "0"
+  }), /MongoDB configuration must not be present/);
 });
