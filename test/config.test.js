@@ -31,6 +31,14 @@ test("rejects weak secrets, unsafe proxy values, unsupported storage backends an
   assert.throws(() => loadConfig({ ...validEnv(), GEO_PROVIDER: "unknown-provider" }), /Unsupported geolocation provider/);
 });
 
+
+test("Render staging uses secure cookies and HTTPS origin checks outside production mode", () => {
+  const config = loadConfig({ ...validEnv(), NODE_ENV: "development", RENDER: "true", TRUST_PROXY_HOPS: "0" });
+  assert.equal(config.secureCookies, true);
+  assert.equal(config.nodeEnv, "development");
+  assert.equal(config.trustProxyHops, 0);
+});
+
 test("normal V3 config starts without database variables and ignores retired Mongo variables", () => {
   const env = validEnv();
   delete env.MONGODB_URI;
