@@ -238,7 +238,7 @@ async function createMongoRepository({ uri, databaseName, clientFactory, now = (
             else await pages.insertOne(base);
             if (sessionId) {
               await sessions.updateOne({ sessionId }, {
-                $setOnInsert: { sessionId, createdAt, requestCount: 0, firstPath: eventPath },
+                $setOnInsert: { sessionId, createdAt, firstPath: eventPath },
                 $max: { lastSeen: createdAt, updatedAt: createdAt },
                 ...(event.type === "request" ? { $inc: { requestCount: 1 } } : {})
               }, { upsert: true });
