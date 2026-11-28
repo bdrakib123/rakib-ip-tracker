@@ -21,7 +21,7 @@
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "ua-parser-js": "^2.0.6",
-    "mongodb": "^6.20.0"
+    "mongodb": "6.20.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1"
