@@ -22,7 +22,7 @@ The server runs in the foreground and listens on `0.0.0.0` using Render's `PORT`
 
 ## Choose the storage mode deliberately
 
-Do not change an existing service's storage backend until its data has a verified backup and a reviewed migration plan. The old JSON records have not been imported into Neon. No local copy of the Render disk is assumed available.
+Choose the backend deliberately. Changing to MongoDB starts a new empty history by design; old JSON/Neon records are not imported. Keep the existing JSON disk and secrets untouched until the MongoDB deployment is verified. No local copy of the Render disk is assumed available.
 
 ### Existing JSON-file storage
 
