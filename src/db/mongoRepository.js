@@ -48,6 +48,7 @@ async function createMongoRepository({ uri, databaseName, clientFactory, now = (
     const sessions = db.collection("visitor_sessions");
     const adminSessions = db.collection("admin_sessions");
     const rateLimits = db.collection("rate_limit_buckets");
+    const metadata = db.collection("analytics_metadata");
 
     // Collections are created automatically by MongoDB on first write.
     // Index creation is idempotent and safe to repeat at every startup.
@@ -66,6 +67,7 @@ async function createMongoRepository({ uri, databaseName, clientFactory, now = (
       adminSessions.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
       rateLimits.createIndex({ updatedAt: 1 }, { expireAfterSeconds: 86400 })
     ]);
+    await metadata.updateOne({ _id: "singleton" }, { $setOnInsert: { collectedFrom: now() } }, { upsert: true });
 
     let closed = false;
     const assertOpen = () => { if (closed) throw new StorageError("DATABASE_CLOSED", "Database repository is closed."); };
@@ -79,13 +81,14 @@ async function createMongoRepository({ uri, databaseName, clientFactory, now = (
         throw wrapped;
       }
     };
-    async function trimCollection(collection, limit) {
-      const excess = await collection.find({}, { projection: { _id: 1 } }).sort({ createdAt: -1, _id: -1 }).skip(limit).toArray();
+    async function trimCollection(collection, limit, sortField = "createdAt") {
+      const excess = await collection.find({}, { projection: { _id: 1 } }).sort({ [sortField]: -1, _id: -1 }).skip(limit).toArray();
       if (excess.length) await collection.deleteMany({ _id: { $in: excess.map(row => row._id) } });
     }
     async function getAnalytics() {
       const cutoff = new Date(now().getTime() - 30 * 86400000);
-      const [requestRows, pageRows, securityRows, sessionRows] = await Promise.all([
+      const [meta, requestRows, pageRows, securityRows, sessionRows] = await Promise.all([
+        metadata.findOne({ _id: "singleton" }),
         requests.find({ createdAt: { $gte: cutoff } }).sort({ createdAt: -1, _id: -1 }).limit(LIMITS.requests).toArray(),
         pages.find({ createdAt: { $gte: cutoff } }).sort({ createdAt: -1, _id: -1 }).limit(LIMITS.pages).toArray(),
         security.find({ createdAt: { $gte: cutoff } }).sort({ createdAt: -1, _id: -1 }).limit(LIMITS.security).toArray(),
@@ -94,7 +97,7 @@ async function createMongoRepository({ uri, databaseName, clientFactory, now = (
       const toEvent = row => ({ ...row, createdAt: iso(row.createdAt), _id: undefined });
       return {
         version: 1,
-        collectedFrom: iso(now()),
+        collectedFrom: iso(meta?.collectedFrom || now()),
         requests: requestRows.map(row => ({ method: row.method, path: row.path, status: row.status, duration: row.duration, createdAt: iso(row.createdAt), sessionId: row.sessionId || null, referrer: null })),
         pages: pageRows.map(row => ({ method: row.method, path: row.path, duration: row.duration == null ? null : row.duration, createdAt: iso(row.createdAt), sessionId: row.sessionId || null, title: null, referrer: null })),
         security: securityRows.map(row => ({ type: row.type, method: row.method, path: row.path, createdAt: iso(row.createdAt), sessionId: null })),
@@ -188,6 +191,7 @@ async function createMongoRepository({ uri, databaseName, clientFactory, now = (
         return wrap(async () => {
           const result = await visitors.deleteMany({});
           await Promise.all([requests.deleteMany({}), pages.deleteMany({}), security.deleteMany({}), sessions.deleteMany({})]);
+          await metadata.updateOne({ _id: "singleton" }, { $set: { collectedFrom: now() } }, { upsert: true });
           return result.deletedCount;
         });
       },
@@ -247,7 +251,7 @@ async function createMongoRepository({ uri, databaseName, clientFactory, now = (
           ]);
           await Promise.all([
             trimCollection(requests, LIMITS.requests), trimCollection(pages, LIMITS.pages),
-            trimCollection(security, LIMITS.security), trimCollection(sessions, LIMITS.sessions)
+            trimCollection(security, LIMITS.security), trimCollection(sessions, LIMITS.sessions, "lastSeen")
           ]);
         });
       },
