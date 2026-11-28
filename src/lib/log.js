@@ -15,7 +15,7 @@ function createLogger(output = console) {
 }
 
 function safeDetails(details) {
-  const allowed = ["code", "status", "route", "durationMs", "count"];
+  const allowed = ["code", "status", "route", "durationMs", "count", "causeName", "causeCode", "causeCodeName"];
   return Object.fromEntries(allowed.filter(key => details[key] !== undefined).map(key => [key, details[key]]));
 }
 
