@@ -231,7 +231,7 @@ async function loadHistory() {
   }
 }
 
-function fieldValue(geo, name) { return geo?.fields?.[name]?.value || "Unavailable"; }
+function fieldValue(geo, name) { const value = geo?.fields?.[name]?.value; return value === null || value === undefined || value === "" ? "Unavailable" : value; }
 
 
 function renderHistory(records) {
