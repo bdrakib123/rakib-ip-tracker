@@ -73,19 +73,19 @@ function loadConfig(env = process.env) {
   const geoProvider = env.GEO_PROVIDER || "ipwho.is";
   if (geoProvider !== "ipwho.is") throw new Error(`Unsupported geolocation provider: ${geoProvider}`);
   const storageBackend = env.STORAGE_BACKEND || "json-file";
-  if (!["json-file", "neon-postgres"].includes(storageBackend)) {
-    throw new Error("STORAGE_BACKEND must be json-file or neon-postgres.");
+  if (!["json-file", "neon-postgres", "mongodb"].includes(storageBackend)) {
+    throw new Error("STORAGE_BACKEND must be json-file, mongodb, or neon-postgres.");
   }
   if (stagingMode && storageBackend !== "json-file") {
     throw new Error("Temporary staging storage requires STORAGE_BACKEND=json-file.");
   }
   const databaseUrl = storageBackend === "neon-postgres" ? required(env, "DATABASE_URL") : null;
   if (databaseUrl && !/^postgres(?:ql)?:\/\//i.test(databaseUrl)) throw new Error("DATABASE_URL must be a PostgreSQL connection URL.");
-  if (storageBackend === "neon-postgres" && (env.STORAGE_MOUNT_PATH || env.STORAGE_FILE || env.BACKUP_DIR)) {
-    throw new Error("Neon storage cannot use JSON file, persistent mount, or JSON backup paths.");
+  if (["neon-postgres", "mongodb"].includes(storageBackend) && (env.STORAGE_MOUNT_PATH || env.STORAGE_FILE || env.BACKUP_DIR)) {
+    throw new Error("Database storage cannot use JSON file, persistent mount, or JSON backup paths.");
   }
-  const storageMountPath = stagingMode || storageBackend === "neon-postgres" ? null : env.STORAGE_MOUNT_PATH ? path.resolve(env.STORAGE_MOUNT_PATH) : null;
-  const storageFile = storageBackend === "neon-postgres" ? null : stagingMode
+  const storageMountPath = stagingMode || ["neon-postgres", "mongodb"].includes(storageBackend) ? null : env.STORAGE_MOUNT_PATH ? path.resolve(env.STORAGE_MOUNT_PATH) : null;
+  const storageFile = ["neon-postgres", "mongodb"].includes(storageBackend) ? null : stagingMode
     ? path.join(stagingStorageDir, "visitors.json")
     : path.resolve(env.STORAGE_FILE || path.join(process.cwd(), "data", "visitors.json"));
   if (nodeEnv === "production" && !stagingMode && storageBackend === "json-file" && !storageMountPath) {
@@ -109,6 +109,8 @@ function loadConfig(env = process.env) {
     port,
     storageBackend,
     databaseUrl,
+    mongoUri,
+    mongoDatabaseName,
     storageMountPath,
     storageFile,
     adminPassword: password,
