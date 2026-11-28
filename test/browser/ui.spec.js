@@ -142,7 +142,7 @@ test("public and admin dashboards render and work at mobile and desktop viewport
     expect(mapResponse.payload.data.mappedRecords).toBeGreaterThan(0);
     expect(mapResponse.payload.data.points[0]).toHaveProperty("latitude");
     expect(mapResponse.payload.data.points[0]).toHaveProperty("longitude");
-    expect(mapResponse.payload.data.points[0].ip).toMatch(/\\.xxx$/);
+    expect(mapResponse.payload.data.points[0].ip).toMatch(/\.xxx$/);
 
     await page.locator("#fit-map").click();
     const mapDownloadPromise = page.waitForEvent("download");
