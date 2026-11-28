@@ -74,7 +74,7 @@ function loadConfig(env = process.env) {
   if (geoProvider !== "ipwho.is") throw new Error(`Unsupported geolocation provider: ${geoProvider}`);
   const storageBackend = env.STORAGE_BACKEND || "json-file";
   if (!["json-file", "neon-postgres", "mongodb"].includes(storageBackend)) {
-    throw new Error("STORAGE_BACKEND must be json-file, mongodb, or neon-postgres.");
+    throw new Error("STORAGE_BACKEND must be json-file or neon-postgres or mongodb.");
   }
   if (stagingMode && storageBackend !== "json-file") {
     throw new Error("Temporary staging storage requires STORAGE_BACKEND=json-file.");
