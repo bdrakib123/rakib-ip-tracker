@@ -126,6 +126,31 @@ test("public and admin dashboards render and work at mobile and desktop viewport
     await expect(page.locator("#provider-state")).toContainText("online");
     await expect(page.locator("#metric-database")).toContainText("Degraded");
 
+    // The dedicated map endpoint must include the same visitor records,
+    // independently of the currently visible history page.
+    await expect(page.locator("#visitor-map-state")).toContainText("mapped from the newest");
+    await expect(page.locator("#copy-map-link")).toBeEnabled();
+    await expect(page.locator("#share-map-link")).toBeEnabled();
+    await expect(page.locator("#export-map-geojson")).toBeEnabled();
+    await expect(page.locator("#fit-map")).toBeEnabled();
+    await expect(page.locator(".leaflet-marker-icon")).toHaveCount(1);
+    const mapResponse = await page.evaluate(async () => {
+      const response = await fetch("/api/admin/map/points?limit=500");
+      return { status: response.status, payload: await response.json() };
+    });
+    expect(mapResponse.status).toBe(200);
+    expect(mapResponse.payload.data.mappedRecords).toBeGreaterThan(0);
+    expect(mapResponse.payload.data.points[0]).toHaveProperty("latitude");
+    expect(mapResponse.payload.data.points[0]).toHaveProperty("longitude");
+    expect(mapResponse.payload.data.points[0].ip).toMatch(/\\.xxx$/);
+
+    await page.locator("#fit-map").click();
+    const mapDownloadPromise = page.waitForEvent("download");
+    await page.locator("#export-map-geojson").click();
+    const mapDownload = await mapDownloadPromise;
+    expect(mapDownload.suggestedFilename()).toBe("rakib-ip-map-points.geojson");
+
+
     const historySearch = page.locator("#history-search");
     await historySearch.fill("no-matching-test-record");
     await expect(page.locator("#history-state")).toContainText("No visitor records found.");
