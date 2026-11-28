@@ -13,6 +13,28 @@ function csvCell(value) {
   return `"${clean.replaceAll('"', '""')}"`;
 }
 
+function analyticsFailureDetails(error) {
+  const details = {
+    code: typeof error?.code === "string" ? error.code : "DATABASE_OPERATION_FAILED"
+  };
+  const cause = error?.cause;
+  if (!cause || typeof cause !== "object") return details;
+
+  const safeToken = value => typeof value === "string" && /^[A-Za-z0-9_.-]{1,80}$/.test(value)
+    ? value
+    : undefined;
+  const causeName = safeToken(cause.name);
+  const causeCodeName = safeToken(cause.codeName);
+  const causeCode = typeof cause.code === "number" && Number.isFinite(cause.code)
+    ? cause.code
+    : safeToken(cause.code);
+
+  if (causeName) details.causeName = causeName;
+  if (causeCodeName) details.causeCodeName = causeCodeName;
+  if (causeCode !== undefined) details.causeCode = causeCode;
+  return details;
+}
+
 function createApp({ config, repository, visitorService, geoService, analytics, logger = createLogger(), now = Date.now }) {
   const app = express();
   const persistentRepository = repository.persistent === true;
@@ -62,12 +84,12 @@ function createApp({ config, repository, visitorService, geoService, analytics, 
         const tracked = analytics.record({ type: "request", method: req.method, path: suspiciousPath || res.statusCode === 404 ? "/[redacted]" : routePath,
           status: res.statusCode, duration, createdAt: eventTime, sessionId: trackRequest ? req.analyticsSessionId || null : null, securityType });
         if (tracked && typeof tracked.then === "function") {
-          tracked.catch(error => logger.error?.("analytics_persist_failed", { code: typeof error?.code === "string" ? error.code : "DATABASE_OPERATION_FAILED" }));
+          tracked.catch(error => logger.error?.("analytics_persist_failed", analyticsFailureDetails(error)));
         }
         if (req.method === "GET" && req.path === "/") {
           const pageEvent = analytics.record({ type: "page", method: "GET", path: "/", duration: null, createdAt: eventTime, sessionId: req.analyticsSessionId || null });
           if (pageEvent && typeof pageEvent.then === "function") {
-            pageEvent.catch(error => logger.error?.("analytics_persist_failed", { code: typeof error?.code === "string" ? error.code : "DATABASE_OPERATION_FAILED" }));
+            pageEvent.catch(error => logger.error?.("analytics_persist_failed", analyticsFailureDetails(error)));
           }
         }
       }
