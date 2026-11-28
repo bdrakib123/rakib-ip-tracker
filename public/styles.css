@@ -239,3 +239,13 @@ input::placeholder { color: #66748b; }
 .admin-visitor-map { width: 100%; height: clamp(300px, 42vw, 480px); min-height: 300px; overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: #111827; z-index: 0; }
 .admin-visitor-map .leaflet-popup-content-wrapper, .admin-visitor-map .leaflet-popup-tip { color: #182235; }
 .map-disclaimer { margin: 11px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+
+
+/* Visitor map controls */
+.map-heading { align-items: flex-start; gap: 18px; flex-wrap: wrap; }
+.map-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.map-actions .button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 640px) {
+  .map-actions { width: 100%; }
+  .map-actions .button { flex: 1 1 auto; }
+}
