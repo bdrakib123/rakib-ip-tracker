@@ -75,6 +75,8 @@ Configure values through the Render service's protected Environment page. Never 
 | `GEO_PROVIDER` | Optional; defaults to `ipwho.is` |
 | `GEO_TIMEOUT_MS`, `GEO_RETRY_COUNT`, `PUBLIC_RATE_LIMIT`, `LOGIN_RATE_LIMIT` | Optional, bounded by `src/config.js` |
 | `DATABASE_URL` | Secret and required only for `neon-postgres` |
+| `MONGODB_URI` | Secret and required only for `mongodb` |
+| `MONGODB_DB_NAME` | Optional database name for MongoDB; otherwise use the database in the URI |
 | `NEON_FORCE_IPV4` | Optional transport setting; does not bypass TLS validation |
 
 Generate secrets privately with an approved password manager/secret generator. Do not use placeholders in production. Never change `IP_ENCRYPTION_KEY` for a database containing encrypted visitor IPs without a reviewed re-encryption plan and verified backup.
