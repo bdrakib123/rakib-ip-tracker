@@ -15,7 +15,7 @@ All API responses use `Cache-Control: no-store`. JSON bodies are limited to 16 K
 | `GET /api/stats` | None | `200 {success:true,total,uniqueIPs,last24h,countries,devices,security:{available:false,reason}}` | `429`, generic `500` |
 | `POST /api/analytics/pageview` | `{path:string,duration?:number}`; path must be local; max duration 1 hour | `200 {success:true}` | `400` invalid path/duration; `429`; generic `500` |
 
-Public history serializers expose masked IP and coarse location only. The current intelligence/track response reports the requesting client's own detected IP for that client profile; it does not expose other visitors' full IPs or private history. Page analytics remove query and fragment components; titles, referrers, raw IPs, and user agents are not stored in analytics events.
+Public history serializers expose masked IP and coarse location only. The current intelligence/track response reports the requesting client's own detected IP for that client profile; it does not expose other visitors' full IPs or private history. Validated browser hints (model, platform version, architecture, bitness, device-memory estimate and pixel ratio) may be included when the browser supports them. These are browser-reported hints, not verified hardware identity. The optional public-page geolocation control is processed in the browser only and is not uploaded. Page analytics remove query and fragment components; titles, referrers, raw IPs, and user agents are not stored in analytics events.
 
 ## Authentication
 
