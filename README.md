@@ -19,7 +19,7 @@ Changing the existing JSON-backed service to Neon is not a data migration. The l
 2. Install and run:
 
    ```sh
-   npm install
+   npm ci
    npm start
    ```
 
