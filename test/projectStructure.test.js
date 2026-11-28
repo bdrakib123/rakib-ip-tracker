@@ -19,8 +19,9 @@ test("V3 has one root manifest, lockfile, and Render startup entry", () => {
   assert.equal(lock.packages[""].version, manifest.version);
   assert.equal(fs.existsSync(path.join(root, "rebuild")), false);
   assert.equal(fs.existsSync(path.join(root, "src", "server.js")), true);
-  assert.equal("mongodb" in manifest.dependencies, false);
-  assert.equal("mongodb" in (manifest.devDependencies || {}), false);
+  assert.equal(manifest.dependencies.mongodb, "6.20.0");
+  assert.equal(lock.packages[""].dependencies.mongodb, manifest.dependencies.mongodb);
+  assert.equal(lock.packages["node_modules/mongodb"].version, manifest.dependencies.mongodb);
 });
 
 test("Render dashboard deployment settings remain documented and application assets are present", () => {
