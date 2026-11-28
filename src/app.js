@@ -210,6 +210,34 @@ function createApp({ config, repository, visitorService, geoService, analytics, 
     } catch (error) { next(error); }
   });
 
+  app.get("/api/admin/map/points", requireAdmin, async (req, res, next) => {
+    try {
+      const requestedLimit = req.query.limit === undefined ? 500 : Number(req.query.limit);
+      if (!Number.isInteger(requestedLimit) || requestedLimit < 1 || requestedLimit > 500) {
+        return res.status(400).json({ success: false, error: { code: "INVALID_LIMIT", message: "Map limit must be an integer from 1 through 500." } });
+      }
+      const result = await visitorService.adminHistory({ page: 1, limit: requestedLimit, maxLimit: requestedLimit });
+      const points = result.data.flatMap(record => {
+        const latitude = record.geo?.fields?.latitude;
+        const longitude = record.geo?.fields?.longitude;
+        if (latitude?.status !== "available" || longitude?.status !== "available") return [];
+        const lat = Number(latitude.value);
+        const lon = Number(longitude.value);
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return [];
+        return [{
+          id: record.id,
+          latitude: lat,
+          longitude: lon,
+          ip: record.maskedIP || "Unavailable",
+          city: record.geo?.fields?.city?.value || null,
+          country: record.geo?.fields?.country?.value || null,
+          timestamp: record.timestamp || null
+        }];
+      });
+      res.json({ success: true, data: { points, totalRecords: result.total, mappedRecords: points.length, limit: requestedLimit, truncated: result.total > requestedLimit } });
+    } catch (error) { next(error); }
+  });
+
   app.get("/api/admin/history/:id", requireAdmin, async (req, res, next) => {
     try {
       const data = await visitorService.adminDetail(req.params.id);
