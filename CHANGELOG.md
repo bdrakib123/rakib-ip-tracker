@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added an auto-initializing MongoDB storage backend. Collections and indexes are created at startup; no migration or old-history import is performed.
+
 ## 3.0.0
 
 - Consolidated the secure V2 JSON-file application into the repository root as the only active application.
