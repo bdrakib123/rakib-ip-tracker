@@ -349,7 +349,6 @@ function renderVisitorMap(records) {
 
 function renderHistory(records) {
   const list = $("history-list");
-  renderVisitorMap(records);
   if (!records.length) { list.replaceChildren(); return; }
   list.innerHTML = records.map(record => {
     const place = [fieldValue(record.geo, "city"), fieldValue(record.geo, "country")].filter(value => value !== "Unavailable").join(", ") || "Location unavailable";
