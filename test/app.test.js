@@ -107,6 +107,17 @@ async function withServer(fn, { rateLimit = 30, trustProxyHops = 0, stagingPassw
   finally { server.closeAllConnections?.(); await new Promise(resolve => server.close(resolve)); await analytics.close(); }
 }
 
+test("client device hints are bounded and unsupported hints remain unavailable", async () => {
+  const { validateClientSignals } = require("../src/lib/validateClientSignals");
+  const result = validateClientSignals({ deviceHints: {
+    model: "Pixel 9", platformVersion: "15", architecture: "arm", bitness: "64",
+    ignored: "should not persist"
+  } });
+  assert.deepEqual(result.deviceHints, { model: "Pixel 9", platformVersion: "15", architecture: "arm", bitness: "64" });
+  assert.equal(validateClientSignals({ deviceHints: { model: "x".repeat(200), bitness: "128" } }).deviceHints.model.length, 80);
+  assert.equal(validateClientSignals({}).deviceHints.model, null);
+});
+
 test("public intelligence keeps IP and device data when geolocation fails", async () => {
   await withServer(async ({ origin, repository }) => {
     const response = await fetch(`${origin}/api/public/intelligence`, {
