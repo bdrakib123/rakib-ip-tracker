@@ -79,6 +79,16 @@ test("public and admin dashboards render and work at mobile and desktop viewport
     await expect(page.locator('[data-geo="city"]')).not.toHaveText("Lookup failed");
     await expect(page.locator("#device-category")).not.toHaveText("Category unavailable");
     await expect(page.locator("#signals-grid [data-client=viewport]")).toHaveText(`${viewport.width} × ${viewport.height}`);
+    await expect(page.locator(".admin-link")).toHaveCount(0);
+    await expect(page.locator("a[href='/admin']")).toHaveCount(0);
+    await expect(page.locator("#ip-version")).toHaveText("IPv4");
+    await expect(page.locator("#security-vpn")).not.toHaveText("Not checked");
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 23.7806, longitude: 90.4070, accuracy: 25 });
+    await page.locator("#request-location").click();
+    await expect(page.locator("#current-location-result")).toContainText("Device-reported coordinates");
+    await expect(page.locator("#current-location-result")).toContainText("±25 m");
+
 
     const menu = page.locator("#nav-toggle");
     if (viewport.width <= 620) {
