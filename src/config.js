@@ -105,7 +105,7 @@ function loadConfig(env = process.env) {
     stagingEphemeralStorage,
     stagingStorageDir,
     stagingAccessPassword,
-    secureCookies: nodeEnv === "production" || stagingMode,
+    secureCookies: nodeEnv === "production" || stagingMode || Boolean(env.RENDER),
     port,
     storageBackend,
     databaseUrl,
