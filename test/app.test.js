@@ -116,6 +116,9 @@ test("client device hints are bounded and unsupported hints remain unavailable",
   assert.deepEqual(result.deviceHints, { model: "Pixel 9", platformVersion: "15", architecture: "arm", bitness: "64" });
   assert.equal(validateClientSignals({ deviceHints: { model: "x".repeat(200), bitness: "128" } }).deviceHints.model.length, 80);
   assert.equal(validateClientSignals({}).deviceHints.model, null);
+  assert.equal(validateClientSignals({ deviceMemory: 4, pixelRatio: 2.5 }).deviceMemory, 4);
+  assert.equal(validateClientSignals({ deviceMemory: 999, pixelRatio: -1 }).deviceMemory, null);
+  assert.equal(validateClientSignals({ deviceMemory: 999, pixelRatio: -1 }).pixelRatio, null);
 });
 
 test("public intelligence keeps IP and device data when geolocation fails", async () => {
